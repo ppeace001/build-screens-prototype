@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field Service Bookings – Screen Prototype</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#14213d;--mute:#6b7280;--line:#e5e7eb;--pri:#2563eb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,Segoe UI,Arial,sans-serif;display:flex;justify-content:center}
+.phone{width:100%;max-width:420px;min-height:100vh;background:var(--bg)}
+header{position:sticky;top:0;background:var(--pri);color:#fff;padding:14px 16px;display:flex;gap:10px;align-items:center}
+header h1{font-size:18px;margin:0}header button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
+main{padding:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.row{cursor:pointer;display:flex;justify-content:space-between;align-items:center}.row:hover{border-color:var(--pri)}
+.row b{display:block}.row small,.na,.hint{color:var(--mute)}
+.badge{padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;text-transform:capitalize}
+.open{background:#dbeafe;color:#1e40af}.pending{background:#fef3c7;color:#92400e}.closed{background:#d1fae5;color:#065f46}.cancelled{background:#fee2e2;color:#991b1b}.review{background:#e5e7eb;color:#374151}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 10px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;font:inherit}
+dl{margin:0}dt{color:var(--mute);font-size:12px;margin-top:8px}dd{margin:0;font-weight:600}
+.steps{display:flex;gap:6px;margin:6px 0 2px}.steps span{flex:1;text-align:center;padding:6px 0;border-radius:8px;background:#eef0f4;color:var(--mute);font-size:12px}
+.steps .now{background:var(--pri);color:#fff;font-weight:700}
+.btn{display:block;width:100%;padding:12px;border-radius:10px;border:0;font:inherit;font-weight:700;cursor:pointer;margin-top:8px;background:var(--pri);color:#fff}
+.btn.danger{background:#dc2626}.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.center{text-align:center}.tick{font-size:46px;color:#16a34a}.warn{background:#fff7ed;border-color:#fdba74}
+</style></head><body>
+<div class="phone"><header><button id="back" hidden aria-label="Back">←</button><h1 id="title">Bookings</h1></header><main id="view"></main></div>
+<script src="data.js"></script><script src="logic.js"></script>
+<script>
+const L = BookingLogic;
+const S = { bookings: L.parseCSV(window.BOOKINGS_CSV), f: { status: "all", tech: "all", q: "" }, id: null, screen: "list" };
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const val = v => v ? esc(v) : '<i class="na">Not provided</i>';
+const badge = b => { const v = L.validateRecord(b); return v.ok ? `<span class="badge ${b.status}">${b.status}</span>` : '<span class="badge review">needs review</span>'; };
+
+function rows() {
+  const list = L.filterBookings(S.bookings, S.f);
+  if (!list.length) return '<div class="card center hint">No bookings match your filters.</div>';
+  return list.map(b => `<div class="card row" data-open="${esc(b.booking_id)}"><div><b>${val(b.booking_id)}</b><small>${val(b.service)} · ${val(b.slot)} · ${val(b.technician)}</small></div>${badge(b)}</div>`).join("");
+}
+function list() {
+  const c = L.summary(S.bookings), techs = [...new Set(S.bookings.map(b => b.technician).filter(Boolean))].sort();
+  return `<div class="chips">${["all", "open", "pending", "closed", "cancelled"].map(k => `<span class="chip ${S.f.status === k ? "on" : ""}" data-status="${k}">${k} (${c[k]})</span>`).join("")}</div>
+  <input id="q" placeholder="Search bookings" value="${esc(S.f.q)}"><select id="tech"><option value="all">All technicians</option>${techs.map(t => `<option ${S.f.tech === t ? "selected" : ""}>${t}</option>`).join("")}</select>
+  <div id="rows">${rows()}</div><p class="hint center">Practice data (fictional). Cancellations are prototype-only.</p>`;
+}
+function detail(b) {
+  const flow = ["open", "pending", "closed"], cancel = L.canCancel(b.status), v = L.validateRecord(b);
+  return `<div class="card"><div class="row" style="cursor:default"><b>${val(b.booking_id)}</b>${badge(b)}</div>
+  <div class="steps">${b.status === "cancelled" ? '<span class="now" style="background:#dc2626">cancelled</span>' : flow.map(s => `<span class="${s === b.status ? "now" : ""}">${s}</span>`).join("")}</div>
+  <dl><dt>Service</dt><dd>${val(b.service)}</dd><dt>Time slot</dt><dd>${val(b.slot)}</dd><dt>Technician</dt><dd>${val(b.technician)}</dd><dt>Status</dt><dd>${val(b.status)}</dd></dl></div>
+  ${v.ok ? "" : `<div class="card warn">This record needs review: ${v.missing.length ? "missing " + v.missing.join(", ") : ""}${v.unknownStatus ? " unknown status" : ""}.</div>`}
+  <button class="btn danger" data-go="confirm" ${cancel ? "" : "disabled"}>Cancel booking</button>
+  ${cancel ? "" : `<p class="hint center">${b.status === "closed" ? "Closed bookings can't be cancelled." : b.status === "cancelled" ? "This booking is already cancelled." : "Cancellation isn't available for this record."}</p>`}`;
+}
+function confirmAsk(b) {
+  return `<div class="card"><b>Cancel ${esc(b.booking_id)}?</b><p>${esc(b.service)} · ${esc(b.slot)} · ${esc(b.technician)}<br>Status will change from <b>${b.status}</b> to <b>cancelled</b>.</p></div>
+  <button class="btn danger" data-go="done">Yes, cancel booking</button><button class="btn ghost" data-go="detail">Keep booking</button>`;
+}
+function confirmDone(b) {
+  return `<div class="card center"><div class="tick">✓</div><b>Booking cancelled</b><p>${esc(b.booking_id)} is now <span class="badge cancelled">cancelled</span></p><p class="hint">Prototype only: this change lives in memory and resets when the page reloads.</p></div>
+  <button class="btn" data-go="list">Back to bookings</button>`;
+}
+function render() {
+  const b = L.findBooking(S.bookings, S.id), t = { list: "Bookings", detail: "Booking details", confirm: "Confirm cancellation", done: "Cancelled" };
+  $("#title").textContent = t[S.screen]; $("#back").hidden = S.screen === "list" || S.screen === "done";
+  $("#view").innerHTML = S.screen === "list" ? list() : !b ? '<div class="card">Booking not found.</div><button class="btn" data-go="list">Back</button>' :
+    S.screen === "detail" ? detail(b) : S.screen === "confirm" ? confirmAsk(b) : confirmDone(b);
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-open],[data-status],[data-go],#back"); if (!t) return;
+  if (t.id === "back") S.screen = S.screen === "confirm" ? "detail" : "list";
+  else if (t.dataset.open) { S.id = t.dataset.open; S.screen = "detail"; }
+  else if (t.dataset.status) S.f.status = t.dataset.status;
+  else if (t.dataset.go === "done") { const r = L.cancelBooking(L.findBooking(S.bookings, S.id)); if (r.ok) { S.bookings = S.bookings.map(x => x.booking_id === S.id ? r.booking : x); S.screen = "done"; } }
+  else S.screen = t.dataset.go;
+  render();
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "q") S.f.q = e.target.value; else if (e.target.id === "tech") S.f.tech = e.target.value; else return;
+  $("#rows").innerHTML = rows();
+});
+render();
+</script></body></html>

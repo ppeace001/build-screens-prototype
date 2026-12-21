@@ -1,0 +1,10 @@
+test_id,test_case,expected,observed,pass_fail,evidence
+"T01","Normal input: load practice-data.csv","24 records; summary open 3 / pending 10 / closed 11","{""n"":24,""s"":{""all"":24,""open"":3,""pending"":10,""closed"":11,""cancelled"":0}}","PASS","evidence/test-log.txt"
+"T02","Empty input: header-only file (synthetic)","0 records; list filter returns empty list (screen shows 'No bookings match')","{""n"":0,""filtered"":0}","PASS","evidence/screenshots/04-empty-state.png"
+"T03","Missing value: SYN-0002 has blank slot (synthetic)","Flagged as missing 'slot'; value stays blank, not replaced","{""v"":{""ok"":false,""missing"":[""slot""],""unknownStatus"":false},""slotAfter"":""""}","PASS","evidence/test-log.txt"
+"T04","Constraint violation: unknown status 'refunded' (synthetic)","Record flagged unknown status; cancel is refused","{""v"":{""ok"":false,""missing"":[],""unknownStatus"":true},""c"":false}","PASS","evidence/test-log.txt"
+"T05","Constraint violation: cancel a closed booking (BOOKING-0003)","Rejected with an error message; status unchanged","{""ok"":false,""error"":""Cannot cancel a booking that is 'closed'."",""status"":""closed""}","PASS","evidence/screenshots/05-detail-closed.png"
+"T06","Cancel an open booking (BOOKING-0006)","Accepted: new status 'cancelled'; original record untouched","{""ok"":true,""newStatus"":""cancelled"",""originalStatus"":""open""}","PASS","evidence/screenshots/03-confirmation.png"
+"T07","Cancel a pending booking (BOOKING-0001)","Accepted","true","PASS","evidence/test-log.txt"
+"T08","Filter: Tech-B + pending","7 bookings","7","PASS","evidence/screenshots/01-list.png"
+"T09","Detail lookup of an unknown ID","null (screen shows 'Booking not found')","null","PASS","evidence/test-log.txt"

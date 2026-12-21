@@ -1,0 +1,44 @@
+T01 [PASS] Normal input: load practice-data.csv
+  expected: 24 records; summary open 3 / pending 10 / closed 11
+  observed: {"n":24,"s":{"all":24,"open":3,"pending":10,"closed":11,"cancelled":0}}
+  evidence: evidence/test-log.txt
+
+T02 [PASS] Empty input: header-only file (synthetic)
+  expected: 0 records; list filter returns empty list (screen shows 'No bookings match')
+  observed: {"n":0,"filtered":0}
+  evidence: evidence/screenshots/04-empty-state.png
+
+T03 [PASS] Missing value: SYN-0002 has blank slot (synthetic)
+  expected: Flagged as missing 'slot'; value stays blank, not replaced
+  observed: {"v":{"ok":false,"missing":["slot"],"unknownStatus":false},"slotAfter":""}
+  evidence: evidence/test-log.txt
+
+T04 [PASS] Constraint violation: unknown status 'refunded' (synthetic)
+  expected: Record flagged unknown status; cancel is refused
+  observed: {"v":{"ok":false,"missing":[],"unknownStatus":true},"c":false}
+  evidence: evidence/test-log.txt
+
+T05 [PASS] Constraint violation: cancel a closed booking (BOOKING-0003)
+  expected: Rejected with an error message; status unchanged
+  observed: {"ok":false,"error":"Cannot cancel a booking that is 'closed'.","status":"closed"}
+  evidence: evidence/screenshots/05-detail-closed.png
+
+T06 [PASS] Cancel an open booking (BOOKING-0006)
+  expected: Accepted: new status 'cancelled'; original record untouched
+  observed: {"ok":true,"newStatus":"cancelled","originalStatus":"open"}
+  evidence: evidence/screenshots/03-confirmation.png
+
+T07 [PASS] Cancel a pending booking (BOOKING-0001)
+  expected: Accepted
+  observed: true
+  evidence: evidence/test-log.txt
+
+T08 [PASS] Filter: Tech-B + pending
+  expected: 7 bookings
+  observed: 7
+  evidence: evidence/screenshots/01-list.png
+
+T09 [PASS] Detail lookup of an unknown ID
+  expected: null (screen shows 'Booking not found')
+  observed: null
+  evidence: evidence/test-log.txt

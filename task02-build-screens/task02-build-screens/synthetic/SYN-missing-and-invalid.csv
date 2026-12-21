@@ -1,0 +1,4 @@
+booking_id,service,slot,status,technician
+SYN-0001,Installation,09:00,open,Tech-A
+SYN-0002,Repair,,pending,Tech-B
+SYN-0003,Consultation,10:30,refunded,Tech-C
